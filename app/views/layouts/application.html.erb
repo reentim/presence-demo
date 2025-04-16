@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
+    <% if authenticated? %>
+      <meta name="current-user-id" content="<%= Current.user.id %>">
+    <% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -23,11 +26,20 @@
   </head>
 
   <body>
-    <% unless content_for? :skip_header %>
-      <%= render 'shared/header' %>
-    <% end %>
-    <main class="container mx-auto mt-28 px-5 flex">
-      <%= yield %>
-    </main>
+    <div class="flex">
+      <main class="container mx-auto mt-6 px-5">
+        <% unless content_for? :skip_header %>
+          <section class="container mx-auto px-5">
+            <%= render 'shared/header' %>
+          </section>
+        <% end %>
+
+        <%= yield %>
+      </main>
+
+      <aside class=" container min-h-screen w-80 dark:bg-gray-800 ">
+        <%= render(PresenceTableComponent.new) %>
+      </aside>
+    </div>
   </body>
 </html>

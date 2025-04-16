@@ -1,0 +1,13 @@
+# Use an official Redis image from Docker Hub
+# Alpine is smaller
+FROM redis:7.2-alpine
+
+# Default Redis port
+EXPOSE 6379
+
+# If a config file is needed:
+# COPY redis.conf /usr/local/etc/redis/redis.conf
+# CMD [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
+
+# Default command if no config file is copied
+CMD [ "redis-server" ]

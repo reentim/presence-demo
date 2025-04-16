@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_04_16_012708) do
+ActiveRecord::Schema[8.0].define(version: 2025_04_16_055223) do
   create_table "job_listings", force: :cascade do |t|
     t.string "name"
     t.text "description"
@@ -31,6 +31,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_04_16_012708) do
     t.string "username", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "last_seen_at"
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
