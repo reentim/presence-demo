@@ -2,6 +2,8 @@ require "test_helper"
 
 class JobListingsControllerTest < ActionDispatch::IntegrationTest
   setup do
+    @user = users(:one)
+    log_in_as(@user)
     @job_listing = job_listings(:one)
   end
 
@@ -44,5 +46,11 @@ class JobListingsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to job_listings_url
+  end
+
+  private
+
+  def log_in_as(user)
+    post session_path, params: { username: user.username }
   end
 end

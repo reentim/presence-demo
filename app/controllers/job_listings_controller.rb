@@ -1,4 +1,5 @@
 class JobListingsController < ApplicationController
+  allow_unauthenticated_access only: [:index]
   before_action :set_job_listing, only: %i[ show edit update destroy ]
 
   # GET /job_listings or /job_listings.json

@@ -31,3 +31,11 @@ lorems = [
       description: lorems.sample,
     })
 end
+
+%w(
+alice
+bob
+carol
+).each do |username|
+    User.find_or_create_by!(username: username)
+  end
