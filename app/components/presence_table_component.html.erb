@@ -1,0 +1,47 @@
+<h2 class="text-xs text-gray-700 uppercase bg-gray-100 dark:bg-gray-700 dark:text-gray-400">
+
+</h2>
+<ul id="user_presence_list" class="divide-y divide-gray-700">
+  <% @users.each do |user| %>
+    <% status_info = @initial_statuses[user.id] %>
+    <li
+      id="user-<%= user.id %>"
+      data-user-id="<%= user.id %>"
+      data-username="<%= user.username %>"
+      class="flex items-top px-4 py-4 font-medium text-gray-900 dark:text-white">
+      <div class="js-status-container">
+        <% if status_info && status_info[:online] %>
+          <div class="StatusIndicator StatusIndicator--online"></div>
+        <% else %>
+          <div class="StatusIndicator StatusIndicator--offline"></div>
+        <% end %>
+      </div>
+      <div class="js-details-container ml-2">
+        <%= user.username %>
+        <div class="js-details-text">
+          <% if status_info && status_info[:online] %>
+            <% if status_info[:page] %>
+              <span class="text-xs text-gray-500 italic">
+                On page:
+                <code class="text-xs text-blue-700 dark:text-blue-400">
+                  <%= status_info[:page] %>
+                </code>
+              </span>
+            <% else %>
+              <span class="text-xs text-gray-400 italic">Page unavailable</span>
+            <% end %>
+          <% else %>
+            <% if user.last_seen_at %>
+              <span class="text-xs text-gray-500">
+                Last seen:
+                <span class="last-seen" data-timestamp="<%= user.last_seen_at&.iso8601 %>">
+                  <%= time_ago_in_words(user.last_seen_at) %> ago
+                </span>
+              </span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </li>
+  <% end %>
+</ul>

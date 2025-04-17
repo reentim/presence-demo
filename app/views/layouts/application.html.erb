@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
+
+    <% if authenticated? %>
+      <meta name="current-user-id" content="<%= Current.user.id %>">
+    <% end %>
+
+    <% if flash[:action_cable_reauth_token] %>
+      <meta name="action-cable-reauth-token" content="<%= flash[:action_cable_reauth_token] %>">
+    <% end %>
+
+    <% if flash[:session_ended] %>
+      <meta name="action-cable-session-ended" content="true">
+    <% end %>
+
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -23,11 +36,22 @@
   </head>
 
   <body>
-    <% unless content_for? :skip_header %>
-      <%= render 'shared/header' %>
-    <% end %>
-    <main class="container mx-auto mt-28 px-5 flex">
-      <%= yield %>
-    </main>
+    <div class="flex">
+      <main class="container mx-auto mt-6 px-5">
+        <% unless content_for? :skip_header %>
+          <section class="container">
+            <%= render 'shared/header' %>
+          </section>
+        <% end %>
+
+        <%= yield %>
+      </main>
+
+      <aside class="container min-h-screen w-80 dark:bg-gray-800">
+        <div class="fixed w-full h-full overflow-auto overflow-y-auto">
+          <%= render(PresenceTableComponent.new) %>
+        </div>
+      </aside>
+    </div>
   </body>
 </html>
