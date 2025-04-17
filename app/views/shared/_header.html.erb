@@ -1,12 +1,8 @@
-<section class="container mx-auto mt-2 px-5">
-  <% if Current.user %>
-    <section class="py-2 px-3 mb-5 font-medium rounded-md inline-block">
-      Signed in as <b><%= Current.user.username %></b>
-    </section>
-    <div>
-      <%= button_to "Sign out", Current.session, method: :delete, class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer" %>
+<% if Current.user %>
+  <section class="py-2 mb-4 font-medium rounded-md flex items-center">
+    <div class="mr-3">
+      Signed in as <%= Current.user.username %>
     </div>
-  <% else %>
-    <%= link_to "Sign in", new_session_path, class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <% end %>
-</section>
+    <%= button_to "Sign out", Current.session, method: :delete, class: "w-full sm:w-auto rounded-md px-2 py-1 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer" %>
+  </section>
+<% end %>

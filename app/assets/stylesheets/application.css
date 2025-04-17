@@ -8,3 +8,18 @@
  *
  * Consider organizing styles into separate files for maintainability.
  */
+
+.StatusIndicator {
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: 8px;
+}
+
+.StatusIndicator--online {
+  background-color: green;
+}
+
+.StatusIndicator--offline {
+  background-color: #555;
+}
