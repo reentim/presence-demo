@@ -47,7 +47,7 @@ Rails.application.configure do
   config.active_support.report_deprecations = false
 
   config.cache_store = :redis_cache_store, {
-    url: ENV.fetch("REDIS_URL") { "redis://localhost:6379/1" },
+    url: ENV.fetch("CACHE_REDIS_URL") { "redis://localhost:6379/1" },
     namespace: "cache"
   }
 

@@ -7,9 +7,7 @@ module AppRedis
   POOL_SIZE = ENV.fetch('REDIS_POOL_SIZE', 5).to_i
   TIMEOUT = ENV.fetch('REDIS_POOL_TIMEOUT', 5).to_i
 
-  APP_REDIS_DB = ENV.fetch('REDIS_APP_DB', 0).to_i
-  BASE_REDIS_URL = ENV.fetch('REDIS_URL', 'redis://localhost:6379')
-  APP_REDIS_URL = "#{BASE_REDIS_URL}/#{APP_REDIS_DB}"
+  APP_REDIS_URL = ENV.fetch('APP_REDIS_URL') { "redis://localhost:6378/0"}
 
   # Create the connection pool instance and store it in a constant
   POOL = ConnectionPool.new(SIZE: POOL_SIZE, TIMEOUT: TIMEOUT) do
