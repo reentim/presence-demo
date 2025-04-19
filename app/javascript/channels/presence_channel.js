@@ -137,7 +137,7 @@ function updateUserStatus(data) {
     userRow = document.createElement('li');
     userRow.setAttribute('id', `user-${data.user_id}`);
     userRow.setAttribute('data-user-id', `${data.user_id}`);
-    userRow.setAttribute('class', 'flex items-top px-4 py-4 font-medium text-gray-900 dark:text-white');
+    userRow.setAttribute('class', 'flex items-top px-4 py-4 font-medium text-gray-900 text-white');
 
     const detailsContainer = document.createElement('div');
     const detailsText = document.createElement('div');
@@ -178,7 +178,7 @@ function updateUserStatus(data) {
 
     // Update Details cell
     if (data.current_page) {
-      detailsTextElement.innerHTML = `<span class="text-xs text-gray-500 italic">On page: <code class="text-xs text-blue-700 dark:text-blue-400">${escapeHtml(data.current_page)}</code></span>`;
+      detailsTextElement.innerHTML = `<span class="text-xs text-gray-500 italic">On page: <code class="text-xs text-blue-400">${escapeHtml(data.current_page)}</code></span>`;
     } else {
       detailsTextElement.innerHTML = `<span class="text-xs text-gray-400 italic">Page unavailable</span>`;
     }
