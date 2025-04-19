@@ -1,21 +1,19 @@
 # frozen_string_literal: true
 
 class PresenceTableComponent < ViewComponent::Base
+  include ActionView::Helpers::TagHelper
+  include ActionView::RecordIdentifier
+
   attr_reader :users, :initial_statuses
 
   def initialize
-    @users = fetch_users
-    @initial_statuses = fetch_statuses(@users)
+    @users = User.order(:username).load
+    @initial_statuses = fetch_initial_statuses(@users)
   end
 
   private
 
-  def fetch_users
-    # No memoization needed here as initialize runs once per render
-    User.order(:username).load
-  end
-
-  def fetch_statuses(users)
+  def fetch_initial_statuses(users)
     statuses = {}
     # Use Redis if available and configured
     if AppRedis
@@ -39,7 +37,8 @@ class PresenceTableComponent < ViewComponent::Base
           current_page = page_results[index]
           statuses[user.id] = {
             online: is_online_via_redis,
-            page: current_page
+            page: current_page,
+            last_seen_at: user.last_seen_at
           }
         end
       rescue Redis::CannotConnectError => e
@@ -55,8 +54,11 @@ class PresenceTableComponent < ViewComponent::Base
   def fetch_statuses_from_db(users)
     statuses = {}
     users.each do |user|
-      is_online_via_db = user.last_seen_at && user.last_seen_at > 5.minutes.ago
-      statuses[user.id] = { online: is_online_via_db, page: nil }
+      statuses[user.id] = {
+        online: user.last_seen_at && user.last_seen_at > 5.minutes.ago,
+        page: nil,
+        last_seen_at: user.last_seen_at,
+      }
     end
     statuses
   end

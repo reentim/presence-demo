@@ -30,37 +30,56 @@ class SessionsController < ApplicationController
 
   def destroy
     user = Current.user
+    session_record = Current.session
 
     terminate_session
 
-    broadcast_presence(user, 'offline')
+    if user && session_record
+      redis_mark_offline(user)
 
-    AppRedis.connection do |conn|
-      conn.pipelined do |pipe|
-        pipe.del(online_key(user))
-        pipe.del(current_page_key(user))
-      end
+      # Broadcast offline status via Turbo Stream *before* redirect
+      broadcast_presence_update(user)
+
+      flash[:session_ended] = true
+      logger.info "User #{user.id} logged out. Broadcasted offline status."
     end
-
-    flash[:session_ended] = true
 
     redirect_to new_session_path
   end
 
   private
 
-  def broadcast_presence(user, status)
-    ActionCable.server.broadcast("presence_channel", {
-      user_id: user.id,
-      status: status,
-      last_seen_at: Time.now.iso8601,
-    })
+  def broadcast_presence_update(user)
+    status_data = fetch_latest_user_status(user)
+
+    Turbo::StreamsChannel.broadcast_replace_later_to(
+      PresenceChannel::STREAM_NAME,
+      target: ActionView::RecordIdentifier.dom_id(user, :presence),
+      partial: "users/presence_row",
+      locals: {
+        user: user,
+        status: status_data,
+      },
+    )
   end
 
-  def set_username
-    @username = params[:username]
+  def fetch_latest_user_status(user)
+    # Simplified: Assume offline after logout actions
+    {
+      online: false,
+      page: nil,
+      last_seen_at: user.last_seen_at || Time.current,
+    }
   end
 
+  def redis_mark_offline(user)
+    AppRedis.connection do |conn|
+      conn.pipelined do |pipe|
+        pipe.del(online_key(user))
+        pipe.del(current_page_key(user))
+      end
+    end
+  end
 
   def online_key(user)
     "user:#{user.id}:online"
@@ -68,5 +87,9 @@ class SessionsController < ApplicationController
 
   def current_page_key(user)
     "user:#{user.id}:current_page"
+  end
+
+  def set_username
+    @username = params[:username]
   end
 end

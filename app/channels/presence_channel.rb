@@ -1,15 +1,20 @@
 class PresenceChannel < ApplicationCable::Channel
+  include ActionView::Helpers::TagHelper # For dom_id
+  include ActionView::RecordIdentifier # For dom_id
+
+  STREAM_NAME = "user_presence"
+
   def subscribed
     # All users stream from the same channel
-    stream_from "presence_channel"
-    logger.info "PresenceChannel: Client subscribed. Connection User: #{connection.current_user&.id || 'Guest'}"
+    stream_from STREAM_NAME
+    logger.info "PresenceChannel: Client subscribed. Streaming from #{STREAM_NAME}. User: #{connection.current_user&.id || 'Guest'}"
   end
 
   def unsubscribed
     return unless current_user
 
     mark_offline(current_user)
-    broadcast_status(current_user, 'offline')
+    broadcast_user_update(current_user, status_override: :offline)
     logger.info "PresenceChannel: Client unsubscribed. User: #{current_user.id}"
   end
 
@@ -61,18 +66,23 @@ class PresenceChannel < ApplicationCable::Channel
     end
 
     logger.debug "PresenceChannel: Updating presence for User ##{user.id} at path: #{path}"
-    mark_online(user)
-    AppRedis.setex(current_page_key(user), 5.minutes, path)
-    broadcast_status(user, 'online', path)
+    mark_online(user, path)
+    broadcast_user_update(user)
   end
 
   private
 
-  def mark_online(user)
+  def mark_online(user, path)
     # Set a key indicating the user is online with a TTL (Time To Live)
     # The TTL acts as a safety net if disconnect isn't clean.
     # The TTL should be longer than the frequency of update_location calls.
-    AppRedis.setex(online_key(user), 5.minutes, "1")
+    ttl = 5.minutes.to_i
+    AppRedis.connection do |conn|
+      conn.pipelined do |pipe|
+        pipe.setex(online_key(user), ttl, "1")
+        pipe.setex(current_page_key(user), ttl, path)
+      end
+    end
     user.update_column(:last_seen_at, Time.current)
   end
 
@@ -87,17 +97,54 @@ class PresenceChannel < ApplicationCable::Channel
     user.update_column(:last_seen_at, Time.current)
   end
 
-  def broadcast_status(user, status, path = nil)
-    payload = {
-      user_id: user.id,
-      username: user.username,
-      status: status,
-      last_seen_at: user.last_seen_at&.iso8601 # Use ISO8601 for JS compatibility
+  def fetch_user_status(user)
+    status = {
+      online: false,
+      page: nil,
+      last_seen_at: user&.last_seen_at
     }
-    payload[:current_page] = path if status == 'online' && path.present?
+    return status unless user # Handle nil user case
 
-    ActionCable.server.broadcast("presence_channel", payload)
-    logger.debug "PresenceChannel: Broadcasted status for User ##{user.id}: #{payload.inspect}"
+    begin
+      online_status, current_page = AppRedis.connection do |conn|
+        conn.pipelined do |pipe|
+          pipe.get(online_key(user))
+          pipe.get(current_page_key(user))
+        end
+      end
+
+      status[:online] = online_status.present?
+      status[:page] = current_page if status[:online]
+    rescue Redis::BaseError => e
+      Rails.logger.error("PresenceChannel: Redis error fetching status for user #{user.id}: #{e.message}")
+      # Fallback using DB last_seen_at (less accurate for 'online')
+      status[:online] = user.last_seen_at && user.last_seen_at > 2.minutes.ago # Shorter check for fallback
+    end
+    status
+  end
+
+  # Broadcasts Turbo Stream update for a user
+  # `status_override: :offline` can force offline state (used in unsubscribed)
+  def broadcast_user_update(user, status_override: nil)
+    return unless user
+
+    status_data = fetch_user_status(user)
+    status_data[:online] = false if status_override == :offline # Force offline if needed
+
+    # Use broadcast_replace_later_to for background job rendering
+    Turbo::StreamsChannel.broadcast_replace_later_to(
+      STREAM_NAME,
+      target: dom_id(user, :presence),
+      partial: "users/presence_row",
+      locals: {
+        user: user,
+        status: status_data,
+      },
+    )
+    logger.debug "PresenceChannel: Broadcasted REPLACE stream for User ##{user.id} to #{STREAM_NAME}, Target: #{dom_id(user, :presence)}"
+
+    # TODO: Add logic for APPEND if the user is entirely new to the stream listeners?
+    # This is harder to track statefully in the channel. Often handled by initial load + REPLACE.
   end
 
   def online_key(user)

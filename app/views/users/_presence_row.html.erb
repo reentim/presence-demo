@@ -1,0 +1,41 @@
+<%# Expects locals: user, status (hash: { online:, page:, last_seen_at: }) %>
+<li
+  id="<%= dom_id(user, :presence) %>" <%# Unique DOM ID for Turbo Stream targeting %>
+  data-user-id="<%= user.id %>"
+  data-username="<%= user.username %>"
+  class="flex items-top px-4 py-4 font-medium text-gray-900 text-white">
+  <div>
+    <% if status[:online] %>
+      <div class="StatusIndicator StatusIndicator--online" title="Online"></div>
+    <% else %>
+      <div class="StatusIndicator StatusIndicator--offline" title="Offline"></div>
+    <% end %>
+  </div>
+  <div class="ml-2">
+    <%= user.username %>
+    <div class="text-xs">
+      <% if status[:online] %>
+        <% if status[:page].present? %>
+          <span class="text-gray-500 italic">
+            On: <code class="text-blue-400"><%= status[:page] %></code>
+          </span>
+        <% else %>
+          <span class="text-gray-400 italic">Page unavailable</span>
+        <% end %>
+      <% else %>
+        <% if status[:last_seen_at] %>
+          <span
+            class="text-gray-500"
+            title="<%= status[:last_seen_at].iso8601 %>"
+            data-controller="time-ago"
+            data-time-ago-timestamp-value="<%= status[:last_seen_at].iso8601 %>"
+          >
+            Last seen: <%= time_ago_in_words(status[:last_seen_at]) %> ago
+          </span>
+        <% else %>
+           <span class="text-gray-500">Last seen: Never</span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</li>
