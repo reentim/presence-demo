@@ -35,10 +35,10 @@ class SessionsController < ApplicationController
     terminate_session
 
     if user && session_record
-      redis_mark_offline(user)
-
-      # Broadcast offline status via Turbo Stream *before* redirect
-      broadcast_presence_update(user)
+      # Immediately mark fully offline and broadcast - this is a confirmed disconnect.
+      PresenceService.mark_offline(user) # Pass the user object
+      PresenceService.broadcast_update(user, status_override: :offline)
+      PresenceService.cancel_offline_job(user.id)
 
       flash[:session_ended] = true
       logger.info "User #{user.id} logged out. Broadcasted offline status."
@@ -48,46 +48,6 @@ class SessionsController < ApplicationController
   end
 
   private
-
-  def broadcast_presence_update(user)
-    status_data = fetch_latest_user_status(user)
-
-    Turbo::StreamsChannel.broadcast_replace_later_to(
-      PresenceChannel::STREAM_NAME,
-      target: ActionView::RecordIdentifier.dom_id(user, :presence),
-      partial: "users/presence_row",
-      locals: {
-        user: user,
-        status: status_data,
-      },
-    )
-  end
-
-  def fetch_latest_user_status(user)
-    # Simplified: Assume offline after logout actions
-    {
-      online: false,
-      page: nil,
-      last_seen_at: user.last_seen_at || Time.current,
-    }
-  end
-
-  def redis_mark_offline(user)
-    AppRedis.connection do |conn|
-      conn.pipelined do |pipe|
-        pipe.del(online_key(user))
-        pipe.del(current_page_key(user))
-      end
-    end
-  end
-
-  def online_key(user)
-    "user:#{user.id}:online"
-  end
-
-  def current_page_key(user)
-    "user:#{user.id}:current_page"
-  end
 
   def set_username
     @username = params[:username]

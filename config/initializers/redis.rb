@@ -32,7 +32,10 @@ module AppRedis
   def self.del(key)
     connection { |conn| conn.del(key) }
   end
+
+  def self.mget(*keys)
+    connection { |conn| conn.mget(*keys) }
+  end
 end
 
-# Optional: Log the configuration on startup
 Rails.logger.info "AppRedis initialized. URL: #{AppRedis::APP_REDIS_URL}, Pool Size: #{AppRedis::POOL_SIZE}, Timeout: #{AppRedis::TIMEOUT}"
